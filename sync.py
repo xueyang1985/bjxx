@@ -53,6 +53,10 @@ SHRINK_RATIO = float(os.environ.get("SHRINK_RATIO", "0.5"))
 
 SPIDER_DIR = Path("spider")
 MIRROR_DIR = Path("EasyTVbox")
+HEARTBEAT_NAME = "heartbeat.txt"
+# GitHub 会停用连续 60 天无活动的仓库的定时工作流，
+# 所以超过 HEARTBEAT_DAYS 天没有内容变化就写一次心跳，制造一次提交。
+HEARTBEAT_DAYS = int(os.environ.get("HEARTBEAT_DAYS", "30"))
 
 # 上游资源地址：允许带 gh-proxy / ghfast 之类前缀，也允许直连 raw
 UPSTREAM_REF_RE = re.compile(
@@ -449,6 +453,34 @@ def main():
 
     cleanup_old_spiders(md5s)
     cleanup_mirror(set(keep_assets))
+
+    # ---- 6) 保活心跳 ----
+    # GitHub 对连续 60 天无活动的仓库会停用 schedule，
+    # 所以超过 HEARTBEAT_DAYS 天没产生过提交时，主动写一次心跳文件。
+    if HEARTBEAT_DAYS > 0:
+        hb = Path(HEARTBEAT_NAME)
+        now = datetime.now(timezone.utc)
+        last = None
+        if hb.exists():
+            try:
+                last = datetime.strptime(
+                    hb.read_text(encoding="utf-8").strip().split("\n")[0],
+                    "%Y-%m-%dT%H:%M:%SZ",
+                ).replace(tzinfo=timezone.utc)
+            except Exception:  # noqa: BLE001
+                last = None
+        gap = 9999 if last is None else (now - last).days
+        if gap >= HEARTBEAT_DAYS:
+            hb.write_text(
+                now.strftime("%Y-%m-%dT%H:%M:%SZ")
+                + f"\nsites={len(sites)} mirrors={len(keep_assets)}"
+                + f" spider={','.join(md5s) or 'none'}\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            print(f"[info] 已写入保活心跳（距上次 {gap} 天 >= {HEARTBEAT_DAYS} 天）")
+        else:
+            print(f"[info] 保活心跳无需更新（距上次 {gap} 天 < {HEARTBEAT_DAYS} 天）")
 
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     print(f"[done] {ts} 同步完成。")
