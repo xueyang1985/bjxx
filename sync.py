@@ -436,8 +436,11 @@ def main():
                 print(f"        {line.strip()[:160]}", file=sys.stderr)
         return 6
 
-    # ---- 5) 落盘 ----
-    old_text = cfg_path.read_text(encoding="utf-8") if cfg_path.exists() else None
+    # ---- 5) 落盘（统一 LF，避免 CRLF 造成“假变化”）----
+    new_text = new_text.replace("\r\n", "\n")
+    old_text = (
+        cfg_path.read_bytes().decode("utf-8") if cfg_path.exists() else None
+    )
     if old_text != new_text:
         cfg_path.write_text(new_text, encoding="utf-8", newline="\n")
         print(f"[info] 已更新 {CONFIG_NAME}")
