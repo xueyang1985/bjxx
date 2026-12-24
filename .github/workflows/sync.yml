@@ -42,6 +42,9 @@ jobs:
           #   jsDelivr: https://cdn.jsdelivr.net/gh/xueyang1985/bjxx@main
           SPIDER_PREFIX: https://gh-proxy.com/https://raw.githubusercontent.com/${{ github.repository }}/main
           KEEP_SPIDERS: "3"
+          # 保活：超过 N 天无内容变化就写一次心跳提交，
+          # 防止 GitHub 因 60 天无活动停用定时任务。0 = 关闭。
+          HEARTBEAT_DAYS: "30"
           CONFIG_NAME: easytv.jpg
         run: python3 sync.py
 
