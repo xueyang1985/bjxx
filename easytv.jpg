@@ -380,7 +380,7 @@
             "key": "极影",
             "name": "极致 | 免扫4K",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/js/极影.js",
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/js/极影.js",
             "searchable": 1,
             "quickSearch": 1,
             "filterable": 1,
@@ -591,7 +591,7 @@
             "key": "Easy-EmbyJS",
             "name": "简易 | Emby免扫4K",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/js/Emby-Easy.js",
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/js/Emby-Easy.js",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -601,36 +601,36 @@
             "key": "腾讯视频",
             "name": "📺️企鹅 | 官方",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/js/drpy2.min.js",
-            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/lib/腾讯.js"
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/js/drpy2.min.js",
+            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/lib/腾讯.js"
         },
         {
             "key": "爱奇艺视频",
             "name": "🥝猕猴桃 | 官方",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/js/drpy2.min.js",
-            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/lib/爱奇艺.js"
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/js/drpy2.min.js",
+            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/lib/爱奇艺.js"
         },
         {
             "key": "优酷视频",
             "name": "📺️优裤 | 官方",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/js/drpy2.min.js",
-            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/lib/优酷.js"
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/js/drpy2.min.js",
+            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/lib/优酷.js"
         },
         {
             "key": "芒果视频",
             "name": "🥭芒果 | 官方",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/js/drpy2.min.js",
-            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/lib/芒果.js"
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/js/drpy2.min.js",
+            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/lib/芒果.js"
         },
         {
             "key": "哔哩哔哩",
             "name": "📺️B站 | 官方",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/js/drpy2.min.js",
-            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/lib/B站.js"
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/js/drpy2.min.js",
+            "ext": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/lib/B站.js"
         },
         {
             "key": "渡渡鸟",
@@ -705,7 +705,7 @@
             "key": "新影视",
             "name": "新映 | 影视",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/py/新影视.py",
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/py/新影视.py",
             "searchable": 1,
             "quickSearch": 1,
             "filterable": 1
@@ -714,7 +714,7 @@
             "key": "VIP兔",
             "name": "贵宾兔 | 影视",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/py/VIP兔.py",
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/py/VIP兔.py",
             "searchable": 1,
             "quickSearch": 1,
             "filterable": 1
@@ -723,7 +723,7 @@
             "key": "可可影视",
             "name": "可可豆 | 影视",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/py/可可影视.py",
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/py/可可影视.py",
             "searchable": 1,
             "quickSearch": 1,
             "filterable": 1
@@ -732,7 +732,7 @@
             "key": "FreeOK",
             "name": "自由通 | 影视",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/py/FreeOK.py",
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/py/FreeOK.py",
             "searchable": 1,
             "quickSearch": 1,
             "filterable": 1
@@ -1216,7 +1216,7 @@
             "key": "世界听书",
             "name": "寰宇 | 听书",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/py/世界听书.py",
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/py/世界听书.py",
             "searchable": 1,
             "quickSearch": 0,
             "changeable": 0,
@@ -1381,7 +1381,7 @@
             "quickSearch": 0,
             "changeable": 0,
             "ext": {
-                "json": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/json/少儿教育.json",
+                "json": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/json/少儿教育.json",
                 "cookie": "http://127.0.0.1:9978/file/TVBox/bili_cookie.txt"
             },
             "style": {
@@ -1398,7 +1398,7 @@
             "quickSearch": 0,
             "changeable": 0,
             "ext": {
-                "json": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/json/小学课堂.json",
+                "json": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/json/小学课堂.json",
                 "cookie": "http://127.0.0.1:9978/file/TVBox/bili_cookie.txt"
             },
             "style": {
@@ -1415,7 +1415,7 @@
             "quickSearch": 0,
             "changeable": 0,
             "ext": {
-                "json": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/json/初中课堂.json",
+                "json": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/json/初中课堂.json",
                 "cookie": "http://127.0.0.1:9978/file/TVBox/bili_cookie.txt"
             },
             "style": {
@@ -1432,7 +1432,7 @@
             "quickSearch": 0,
             "changeable": 0,
             "ext": {
-                "json": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/json/高中课堂.json",
+                "json": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/json/高中课堂.json",
                 "cookie": "http://127.0.0.1:9978/file/TVBox/bili_cookie.txt"
             },
             "style": {
@@ -1471,7 +1471,7 @@
             "key": "央视PY",
             "name": "央视 | 栏目",
             "type": 3,
-            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/py/央视.py",
+            "api": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/py/央视.py",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -1494,7 +1494,7 @@
         {
             "name": "Easy央广",
             "type": 0,
-            "url": "https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/api/tv.png",
+            "url": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/bjxx/main/EasyTVbox/api/tv.png",
             "timeout": 10,
             "changeable": 1,
             "playerType": 2
