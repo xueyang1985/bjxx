@@ -48,7 +48,7 @@ jobs:
       - name: Verify config
         run: |
           python3 - <<'PY'
-          import json, sys
+          import json, sys, os
           cfg = json.load(open("easytv.jpg", encoding="utf-8"))
           assert isinstance(cfg, dict), "顶层不是对象"
           sites = cfg.get("sites")
@@ -59,7 +59,10 @@ jobs:
           for it in items:
               assert "/spider/" in it, f"spider 未指向本仓库: {it}"
               assert ";md5;" in it, f"spider 缺少 md5: {it}"
-          print(f"OK: {len(sites)} 个站点, {len(items)} 个 spider")
+          raw = open("easytv.jpg", encoding="utf-8").read()
+          assert "EasyXC/EasyTVbox" not in raw, "配置里仍残留上游引用"
+          n_mirror = sum(len(f) for _, _, f in os.walk("EasyTVbox")) if os.path.isdir("EasyTVbox") else 0
+          print(f"OK: {len(sites)} 个站点, {len(items)} 个 spider, {n_mirror} 个镜像资源")
           PY
 
       - name: Commit and push
