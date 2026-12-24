@@ -1,0 +1,82 @@
+name: Sync EasyTVbox
+
+on:
+  # 定时同步：UTC 每 6 小时一次（17 分错开整点）。
+  # 北京时间约 01:17 / 07:17 / 13:17 / 19:17。
+  schedule:
+    - cron: "17 */6 * * *"
+  # 支持在 Actions 页面手动点 “Run workflow”
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 定时任务与手动触发撞车时排队执行，避免 push 冲突
+concurrency:
+  group: sync-easytvbox
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download & rewrite
+        env:
+          UPSTREAM_URL: https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/easytv.jpg
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SYNC_BRANCH: main
+          # spider 对外访问前缀（到仓库根，不带末尾斜杠）。
+          # 国内默认走 gh-proxy；如不稳定可改成：
+          #   直连: https://raw.githubusercontent.com/xueyang1985/bjxx/main
+          #   jsDelivr: https://cdn.jsdelivr.net/gh/xueyang1985/bjxx@main
+          SPIDER_PREFIX: https://gh-proxy.com/https://raw.githubusercontent.com/${{ github.repository }}/main
+          KEEP_SPIDERS: "3"
+          CONFIG_NAME: easytv.jpg
+        run: python3 sync.py
+
+      - name: Verify config
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          cfg = json.load(open("easytv.jpg", encoding="utf-8"))
+          assert isinstance(cfg, dict), "顶层不是对象"
+          sites = cfg.get("sites")
+          assert isinstance(sites, list) and sites, "sites 为空"
+          sp = cfg.get("spider")
+          items = [sp] if isinstance(sp, str) else (sp or [])
+          assert items, "spider 缺失"
+          for it in items:
+              assert "/spider/" in it, f"spider 未指向本仓库: {it}"
+              assert ";md5;" in it, f"spider 缺少 md5: {it}"
+          print(f"OK: {len(sites)} 个站点, {len(items)} 个 spider")
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "没有内容变化，跳过提交。"
+            exit 0
+          fi
+          git commit -m "auto sync EasyTVbox $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "推送成功"; exit 0
+            fi
+            echo "第 $i 次推送失败，拉取后重试"; sleep $((i*5))
+            git pull --rebase --autostash origin main || true
+          done
+          echo "推送连续失败，退出"; exit 1
