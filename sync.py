@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-EasyTVbox 配置 + spider 自动同步脚本（v2）
------------------------------------------
+EasyTVbox 配置 + 依赖全量自有化同步脚本（v3）
+--------------------------------------------
 1. 拉取上游 easytv.jpg（TVBox 配置，内容是 JSON，后缀伪装成 jpg）
 2. 解析顶层 spider（string 或 string 数组），逐个下载并校验 md5
-3. 插件按内容 md5 存到 spider/<md5>.png，把配置里的 spider
-   改写成本仓库地址（只改顶层字段，不碰 sites 里同名 key）
-4. 清理旧 spider，只保留当前引用 + 最近 KEEP_SPIDERS 个
-5. 仅在内容真正变化时写文件，便于 git 提交
-6. 上游异常（非法 JSON / 无 sites / 站点数断崖式下降 / md5 不符）时
-   一律中止，绝不覆盖本地可用配置
+3. 插件按内容 md5 存到 spider/<md5>.png，配置里的 spider 改写成本仓库地址
+4. 【v3 新增】把配置里所有引用 EasyXC/EasyTVbox 的资源
+   （js/*.js、py/*.py、lib/*.js、json/*.json、api/tv.png 等）整份镜像到
+   EasyTVbox/<原相对路径>，并把配置里这些地址改成本仓库地址。
+   这样上游删库/改名后，本接口的站点与直播仍能正常工作。
+5. 清理旧 spider 与已不再引用的镜像文件
+6. 仅在内容真正变化时写文件；写前校验：配置必须仍是合法 JSON、
+   sites 非空、且不再残留任何 EasyXC/EasyTVbox 引用，否则中止不覆盖
 
 环境变量（均有默认值，GitHub Actions 里可覆盖）：
   UPSTREAM_URL     上游配置地址
   GITHUB_REPOSITORY owner/repo（Actions 自动注入）
   SYNC_BRANCH      目标分支，默认 main
-  SPIDER_PREFIX    spider 对外访问前缀（到分支根，不带末尾斜杠）
+  SPIDER_PREFIX    spider / 镜像资源对外访问前缀（到分支根，不带末尾斜杠）
   CONFIG_NAME      配置文件名，默认 easytv.jpg
   KEEP_SPIDERS     保留最近多少个 spider，默认 3
   ALLOW_SHRINK     设为 1 时，允许上游站点数大幅下降仍然提交
+  SHRINK_RATIO     站点数暴跌阈值，默认 0.5
 """
 
 import os
@@ -29,6 +32,7 @@ import json
 import time
 import hashlib
 import urllib.request
+from urllib.parse import quote, urlsplit, urlunsplit
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -45,10 +49,18 @@ SPIDER_PREFIX = os.environ.get(
 CONFIG_NAME = os.environ.get("CONFIG_NAME", "easytv.jpg")
 KEEP_SPIDERS = int(os.environ.get("KEEP_SPIDERS", "3"))
 ALLOW_SHRINK = os.environ.get("ALLOW_SHRINK", "0") == "1"
-# 站点数跌到上次的多少比例以下就认为上游异常（默认 50%）
 SHRINK_RATIO = float(os.environ.get("SHRINK_RATIO", "0.5"))
 
 SPIDER_DIR = Path("spider")
+MIRROR_DIR = Path("EasyTVbox")
+
+# 上游资源地址：允许带 gh-proxy / ghfast 之类前缀，也允许直连 raw
+UPSTREAM_REF_RE = re.compile(
+    r"^(?:https?://[^/\"'\s]+/)?"
+    r"https?://raw\.githubusercontent\.com/EasyXC/EasyTVbox/(?:main|master)/(.+?)\s*$"
+)
+REMAIN_RE = re.compile(r"EasyXC/EasyTVbox")
+
 UA = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
@@ -59,8 +71,21 @@ class Md5Mismatch(RuntimeError):
     """上游 spider 校验失败。"""
 
 
+class MirrorFailed(RuntimeError):
+    """上游依赖文件下载失败。"""
+
+
+def encode_url(url):
+    """把路径/查询里的中文等非 ASCII 字符转成百分号编码（已编码的 % 不重复编码）。"""
+    parts = urlsplit(url)
+    path = quote(parts.path, safe="/%:@&=+$,~!*'()")
+    query = quote(parts.query, safe="=&%+:/?@~!*'(),")
+    return urlunsplit((parts.scheme, parts.netloc, path, query, ""))
+
+
 def http_get(url, retries=3, timeout=90):
     """带重试的下载，返回 bytes。"""
+    url = encode_url(url)
     last = None
     for i in range(retries):
         try:
@@ -74,7 +99,7 @@ def http_get(url, retries=3, timeout=90):
             print(f"[warn] 第 {i + 1}/{retries} 次下载失败: {url} -> {e}",
                   file=sys.stderr)
             time.sleep(3 * (i + 1))
-    raise RuntimeError(f"下载失败: {url} -> {last}")
+    raise MirrorFailed(f"下载失败: {url} -> {last}")
 
 
 def parse_spider(value):
@@ -164,7 +189,7 @@ def find_top_level_span(text, key):
 
 
 def rewrite_top_level(text, key, new_value):
-    """把顶层键 key 的值替换为 JSON 序列化后的 new_value。"""
+    """把顶层键 key 的值替换为 JSON 序列化后的新值，返回 (新文本, 旧片段)。"""
     span = find_top_level_span(text, key)
     if span is None:
         return None
@@ -173,8 +198,85 @@ def rewrite_top_level(text, key, new_value):
     return text[:start] + payload + text[end:], text[start:end]
 
 
+# --------------------------------------------------------------------------
+# 上游依赖文件镜像
+# --------------------------------------------------------------------------
+def walk_strings(node, out):
+    """递归收集 JSON 里所有字符串。"""
+    if isinstance(node, dict):
+        for v in node.values():
+            walk_strings(v, out)
+    elif isinstance(node, list):
+        for v in node:
+            walk_strings(v, out)
+    elif isinstance(node, str):
+        out.append(node)
+
+
+def collect_refs(cfg):
+    """返回 {原字符串: 相对路径}，只保留指向上游仓库的资源。"""
+    strings = []
+    walk_strings(cfg, strings)
+    refs = {}
+    for s in strings:
+        m = UPSTREAM_REF_RE.match(s.strip())
+        if not m:
+            continue
+        rel = m.group(1).strip()
+        parts = Path(rel).parts
+        if not parts or any(p in ("..", "") for p in parts) or Path(rel).is_absolute():
+            print(f"[warn] 跳过可疑路径: {rel!r}", file=sys.stderr)
+            continue
+        refs[s] = rel
+    return refs
+
+
+def mirror_assets(refs):
+    """下载所有上游依赖，写入 EasyTVbox/<rel>，返回 {rel: 字节数}。"""
+    done = {}
+    for old, rel in sorted(refs.items(), key=lambda kv: kv[1]):
+        # 原地址可能带代理前缀，取其中真正的 raw 地址下载
+        raw = old.strip()
+        idx = raw.find("https://raw.githubusercontent.com/")
+        if idx > 0:
+            raw = raw[idx:]
+        try:
+            data = http_get(raw)
+        except MirrorFailed as e:
+            raise MirrorFailed(f"{rel} 下载失败: {e}") from e
+        dest = MIRROR_DIR / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.exists() or dest.read_bytes() != data:
+            dest.write_bytes(data)
+            print(f"[info] 镜像 {rel} ({len(data)} 字节)")
+        done[rel] = len(data)
+    print(f"[info] 镜像文件共 {len(done)} 个")
+    return done
+
+
+def cleanup_mirror(keep):
+    """删除配置已不再引用的镜像文件，并清理空目录。"""
+    if not MIRROR_DIR.exists():
+        return
+    for p in sorted(MIRROR_DIR.rglob("*"), reverse=True):
+        if p.is_file():
+            rel = p.relative_to(MIRROR_DIR).as_posix()
+            if rel not in keep:
+                try:
+                    p.unlink()
+                    print(f"[info] 清理镜像 {rel}")
+                except OSError as e:  # noqa: PERF203
+                    print(f"[warn] 删除失败 {p}: {e}", file=sys.stderr)
+    for d in sorted([x for x in MIRROR_DIR.rglob("*") if x.is_dir()], reverse=True):
+        try:
+            if not any(d.iterdir()):
+                d.rmdir()
+        except OSError:
+            pass
+
+
 def mirror_spider(raw_value):
-    """下载并落盘上游 spider，返回本仓库的新值（string / list / None）。"""
+    """下载并落盘上游 spider，返回本仓库的新值（string / list）与 md5 列表。"""
     values = raw_value if isinstance(raw_value, list) else [raw_value]
     new_values, md5s = [], []
 
@@ -265,34 +367,76 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"[warn] 读取本地旧配置失败，跳过对比: {e}", file=sys.stderr)
 
+    # ---- 1) spider ----
     spider = cfg.get("spider")
-    new_spider, md5s, new_text = None, [], text
-
+    new_spider, md5s = None, []
     if isinstance(spider, (str, list)) and spider:
-        # list 里可能有非字符串项，先粗暴校验
         if isinstance(spider, list) and not all(isinstance(x, str) for x in spider):
             print("[warn] spider 数组含非字符串项，保留原字段不改写。",
                   file=sys.stderr)
         else:
             try:
                 new_spider, md5s = mirror_spider(spider)
-            except Md5Mismatch as e:
+            except (Md5Mismatch, MirrorFailed) as e:
                 print(f"[error] {e}", file=sys.stderr)
                 return 3
-            if new_spider and new_spider != spider:
-                rewritten = rewrite_top_level(text, "spider", new_spider)
-                if rewritten is None:
-                    cfg["spider"] = new_spider
-                    rewritten = json.dumps(cfg, ensure_ascii=False, indent=2)
-                    print("[warn] 未定位到顶层 spider，已用 JSON 重排方式改写。")
-                else:
-                    rewritten, _ = rewritten
-                json.loads(rewritten)  # 改写后必须仍是合法 JSON
-                new_text = rewritten
-                print(f"[info] spider 已改写为: {new_spider}")
-    else:
-        print("[warn] 配置中没有可用的 spider 字段。", file=sys.stderr)
 
+    # ---- 2) 上游依赖镜像（js/py/lib/json/api 等）----
+    refs = collect_refs(cfg)
+    keep_assets = {}
+    if refs:
+        # spider 里的旧地址不属于镜像范围（它已单独处理）
+        try:
+            keep_assets = mirror_assets(refs)
+        except MirrorFailed as e:
+            print(f"[error] {e}\n[error] 有依赖下载失败，中止且不覆盖本地配置。",
+                  file=sys.stderr)
+            return 5
+    else:
+        print("[info] 配置里没有指向 EasyXC/EasyTVbox 的资源（或已全部自有化）")
+
+    # ---- 3) 改写配置文本 ----
+    new_text = text
+    if new_spider and new_spider != spider:
+        rewritten = rewrite_top_level(new_text, "spider", new_spider)
+        if rewritten is None:
+            cfg["spider"] = new_spider
+            rewritten = json.dumps(cfg, ensure_ascii=False, indent=2)
+            print("[warn] 未定位到顶层 spider，已用 JSON 重排方式改写。")
+        else:
+            rewritten, _ = rewritten
+        new_text = rewritten
+        print(f"[info] spider 已改写为: {new_spider}")
+
+    replaced_total = 0
+    for old, rel in sorted(refs.items(), key=lambda kv: kv[1]):
+        new_url = f"{SPIDER_PREFIX}/{MIRROR_DIR.as_posix()}/{rel}"
+        cnt = new_text.count(old)
+        if cnt:
+            new_text = new_text.replace(old, new_url)
+            replaced_total += cnt
+        else:
+            print(f"[warn] 配置文本里没找到原地址，跳过改写: {rel}", file=sys.stderr)
+    if refs:
+        print(f"[info] 已改写 {replaced_total} 处上游资源地址 -> {SPIDER_PREFIX}/"
+              f"{MIRROR_DIR.as_posix()}/")
+
+    # ---- 4) 出口校验：必须合法 JSON 且不再残留上游引用 ----
+    try:
+        json.loads(new_text)
+    except Exception as e:  # noqa: BLE001
+        print(f"[error] 改写后不是合法 JSON，中止: {e}", file=sys.stderr)
+        return 2
+    if REMAIN_RE.search(new_text):
+        left = sorted(set(REMAIN_RE.findall(new_text)))
+        print(f"[error] 配置里仍残留 {len(left)} 处上游引用，中止不覆盖。",
+              file=sys.stderr)
+        for line in new_text.splitlines():
+            if REMAIN_RE.search(line):
+                print(f"        {line.strip()[:160]}", file=sys.stderr)
+        return 6
+
+    # ---- 5) 落盘 ----
     old_text = cfg_path.read_text(encoding="utf-8") if cfg_path.exists() else None
     if old_text != new_text:
         cfg_path.write_text(new_text, encoding="utf-8", newline="\n")
@@ -301,6 +445,7 @@ def main():
         print(f"[info] {CONFIG_NAME} 无变化")
 
     cleanup_old_spiders(md5s)
+    cleanup_mirror(set(keep_assets))
 
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     print(f"[done] {ts} 同步完成。")
